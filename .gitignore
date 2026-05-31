@@ -1,0 +1,17 @@
+__pycache__/
+*.py[cod]
+*.sqlite3
+.DS_Store
+.env
+.venv/
+venv/
+node_modules/
+dist/
+build/
+coverage/
+.pytest_cache/
+Backend/media/pdfs/*
+Backend/media/profiles/*
+!Backend/media/pdfs/.gitkeep
+!Backend/media/profiles/.gitkeep
+
