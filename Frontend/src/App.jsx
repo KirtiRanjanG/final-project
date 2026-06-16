@@ -14,6 +14,11 @@ import TestResultByTestId from './pages/student/TestResultByTestId'
 import LiveMonitor from './pages/teacher/LiveMonitor'
 
 
+import AdminDashboard from './pages/admin/Dashboard'
+
+
+
+
 export default function App() {
   return (
     <AuthProvider>
@@ -59,6 +64,10 @@ export default function App() {
 
           <Route path="/teacher/monitor/:testId" element={
                <ProtectedRoute role="teacher"><LiveMonitor /></ProtectedRoute>
+          } />
+
+          <Route path="/admin/dashboard" element={
+               <ProtectedRoute role="admin"><AdminDashboard /></ProtectedRoute>
           } />
 
 

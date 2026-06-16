@@ -7,7 +7,7 @@ from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.parsers import MultiPartParser, FormParser, JSONParser
 
-from .models import Test, Question, TestAttempt, QuestionResponse, Notice
+from .models import Test, Question, TestAttempt, QuestionResponse, Notice, LiveSession, TabSwitchLog
 from .serializers import (
     TestSerializer, TestListSerializer, QuestionSerializer,
     TestAttemptSerializer, StudentTestSerializer,
