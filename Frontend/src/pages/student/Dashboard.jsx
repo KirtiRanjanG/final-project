@@ -1,3 +1,4 @@
+
 import { useState, useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
@@ -37,9 +38,10 @@ function StudentTestCard({ test, tab, idx, navigate }) {
         hover:-translate-y-0.5 group"
       style={{ animationDelay:`${idx * 0.05}s` }}>
 
-      <div className={`h-[3px] w-full ${BAR_COLOR[tab] || 'bg-violet-500'}`}/>
+      <div className={`h-0.75 w-full ${BAR_COLOR[tab] || 'bg-violet-500'}`}/>
 
       <div className="p-5">
+
         {/* Header */}
         <div className="flex items-start justify-between gap-2 mb-2">
           <h3 className="text-[14px] font-bold text-white leading-snug
@@ -47,7 +49,7 @@ function StudentTestCard({ test, tab, idx, navigate }) {
             {test.title}
           </h3>
           <span className={`text-[9px] font-bold px-2 py-1 rounded-full
-            uppercase tracking-wide flex-shrink-0 border
+            uppercase tracking-wide shrink-0 border
             ${diff.bg} ${diff.text} ${diff.border}`}>
             {test.difficulty}
           </span>
@@ -72,7 +74,7 @@ function StudentTestCard({ test, tab, idx, navigate }) {
           </div>
         )}
 
-        {/* Live — closing time */}
+        {/* Live closing time */}
         {tab === 'live' && test.expires_at && (
           <div className="bg-red-500/10 border border-red-500/20 rounded-lg
             px-3 py-2 mb-3">
@@ -85,9 +87,9 @@ function StudentTestCard({ test, tab, idx, navigate }) {
         {/* Meta */}
         <div className="grid grid-cols-3 gap-2 mb-4">
           {[
-            { icon:'⏱', label:'Duration', value:`${test.duration_minutes}m` },
-            { icon:'📝', label:'Questions', value:`${test.question_count}`   },
-            { icon:'🎯', label:'Marks',    value:`${test.total_marks}`       },
+            { icon:'⏱', label:'Duration',  value:`${test.duration_minutes}m` },
+            { icon:'📝', label:'Questions', value:`${test.question_count}`    },
+            { icon:'🎯', label:'Marks',     value:`${test.total_marks}`       },
           ].map(m => (
             <div key={m.label} className="bg-white/5 rounded-lg p-2 text-center">
               <p className="text-[13px] mb-0.5">{m.icon}</p>
@@ -98,7 +100,8 @@ function StudentTestCard({ test, tab, idx, navigate }) {
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-between pt-3 border-t border-white/[0.06]">
+        <div className="flex items-center justify-between pt-3
+          border-t border-white/6">
           <div>
             <p className="text-[10px] text-white/30">By {test.teacher_name}</p>
             <p className="text-[10px] text-white/20 mt-0.5">
@@ -106,8 +109,18 @@ function StudentTestCard({ test, tab, idx, navigate }) {
             </p>
           </div>
 
-          {/* Action button */}
-          {tab === 'live' && (
+          {/* ── ACTION BUTTON — strictly one attempt per test ── */}
+
+          {/* Already submitted — block completely */}
+          {test.already_attempted ? (
+            <span className="flex items-center gap-1.5 text-[11px] font-bold
+              text-emerald-400 bg-emerald-500/10 px-3 py-1.5 rounded-lg
+              border border-emerald-500/20">
+              ✓ Completed
+            </span>
+
+          ) : tab === 'live' ? (
+            /* Live — Start Now button */
             <button
               onClick={() => navigate(`/student/test/${test.id}`)}
               className="flex items-center gap-1.5 bg-red-500 hover:bg-red-600
@@ -116,32 +129,33 @@ function StudentTestCard({ test, tab, idx, navigate }) {
               style={{ animation:'pulse 2s infinite' }}>
               🔴 Start Now
             </button>
-          )}
 
-          {tab === 'scheduled' && (
+          ) : tab === 'scheduled' ? (
+            /* Scheduled — upcoming badge */
             <span className="text-[11px] font-bold text-blue-400
               bg-blue-500/10 px-3 py-1.5 rounded-lg border border-blue-500/20">
               📅 Upcoming
             </span>
-          )}
 
-          {tab === 'completed' && (
+          ) : tab === 'completed' ? (
+            /* Completed — view result */
             <button
               onClick={() => navigate(`/student/result/test/${test.id}`)}
               className="flex items-center gap-1.5 text-[11px] font-bold
                 text-emerald-400 bg-emerald-500/10 px-3 py-1.5 rounded-lg
                 border border-emerald-500/20 hover:bg-emerald-500/20
-                transition-colors cursor-pointer border-0">
+                transition-colors cursor-pointer">
               📊 View Result
             </button>
-          )}
 
-          {tab === 'not_given' && (
+          ) : tab === 'not_given' ? (
+            /* Not given — missed badge */
             <span className="text-[11px] font-bold text-gray-400
               bg-gray-500/10 px-3 py-1.5 rounded-lg border border-gray-500/20">
               ❌ Missed
             </span>
-          )}
+
+          ) : null}
         </div>
       </div>
     </div>
@@ -153,16 +167,16 @@ export default function StudentDashboard() {
   const { user, logoutUser } = useAuth()
   const navigate             = useNavigate()
 
-  const [active,      setActive]      = useState('home')
-  const [homeTab,     setHomeTab]     = useState('live')
-  const [testData,    setTestData]    = useState({ live:[], scheduled:[], completed:[], not_given:[] })
-  const [notices,     setNotices]     = useState([])
-  const [history,     setHistory]     = useState([])
+  const [active,         setActive]         = useState('home')
+  const [homeTab,        setHomeTab]        = useState('live')
+  const [testData,       setTestData]       = useState({ live:[], scheduled:[], completed:[], not_given:[] })
+  const [notices,        setNotices]        = useState([])
+  const [history,        setHistory]        = useState([])
   const [historySummary, setHistorySummary] = useState(null)
-  const [loading,     setLoading]     = useState(true)
-  const [error,       setError]       = useState('')
-  const [showNotices, setShowNotices] = useState(false)
-  const [unreadCount, setUnreadCount] = useState(0)
+  const [loading,        setLoading]        = useState(true)
+  const [error,          setError]          = useState('')
+  const [showNotices,    setShowNotices]    = useState(false)
+  const [unreadCount,    setUnreadCount]    = useState(0)
   const noticeRef = useRef(null)
 
   const sp = user?.student_profile
@@ -273,10 +287,10 @@ export default function StudentDashboard() {
 
       {/* ── TOP NAV ── */}
       <div className="bg-[#13151e] border-b border-white/[0.07] px-5 py-3
-        flex items-center justify-between sticky top-0 z-40 flex-shrink-0">
+        flex items-center justify-between sticky top-0 z-40 shrink-0">
         <div className="flex items-center gap-3">
           <div className="w-8 h-8 bg-violet-600 rounded-lg flex items-center
-            justify-center flex-shrink-0">
+            justify-center shrink-0">
             <svg width="14" height="14" fill="none" viewBox="0 0 24 24"
               stroke="white" strokeWidth="2.2">
               <path strokeLinecap="round" strokeLinejoin="round"
@@ -284,12 +298,13 @@ export default function StudentDashboard() {
             </svg>
           </div>
           <div>
-            <p className="text-[13px] font-bold text-white leading-none">AI-CBT</p>
+            <p className="text-[13px] font-bold text-white leading-none">ACADEMIA</p>
             <p className="text-[10px] text-white/35 mt-0.5">Student Portal</p>
           </div>
         </div>
 
         <div className="flex items-center gap-2.5">
+
           {/* Notification Bell */}
           <div className="relative" ref={noticeRef}>
             <button
@@ -339,13 +354,13 @@ export default function StudentDashboard() {
                     const isNew = new Date(n.created_at) > new Date(Date.now() - 24*60*60*1000)
                     return (
                       <div key={n.id}
-                        className={`px-4 py-3 border-b border-white/[0.05]
-                          hover:bg-white/[0.03] transition-colors
+                        className={`px-4 py-3 border-b border-white/5
+                          hover:bg-white/3 transition-colors
                           ${isNew ? 'bg-violet-500/5' : ''}`}>
                         <div className="flex items-start gap-2">
                           {isNew && (
                             <span className="w-1.5 h-1.5 bg-violet-400 rounded-full
-                              flex-shrink-0 mt-1.5"/>
+                              shrink-0 mt-1.5"/>
                           )}
                           <div className="flex-1 min-w-0">
                             <p className="text-[12px] font-bold text-white mb-0.5">
@@ -400,12 +415,12 @@ export default function StudentDashboard() {
         {active === 'home' && (
           <div className="max-w-5xl mx-auto px-5 py-6">
 
-            {/* Welcome */}
-            <div className="fade-up bg-gradient-to-r from-violet-600/20 via-violet-500/10
+            {/* Welcome banner */}
+            <div className="fade-up bg-linear-to-r from-violet-600/20 via-violet-500/10
               to-transparent border border-violet-500/20 rounded-2xl p-5 mb-5
               flex items-center gap-4">
-              <div className="w-12 h-12 rounded-full overflow-hidden flex-shrink-0
-                bg-gradient-to-br from-violet-500 to-amber-400
+              <div className="w-12 h-12 rounded-full overflow-hidden shrink-0
+                bg-linear-to-br from-violet-500 to-amber-400
                 flex items-center justify-center text-white font-bold text-base">
                 {profilePicUrl
                   ? <img src={profilePicUrl} alt="av" className="w-full h-full object-cover"/>
@@ -421,15 +436,16 @@ export default function StudentDashboard() {
               </div>
             </div>
 
-            {/* Profile incomplete */}
+            {/* Profile incomplete warning */}
             {(!sp?.semester || !sp?.session) && (
               <div className="fade-up bg-amber-500/10 border border-amber-500/30
                 rounded-xl p-4 mb-5 flex items-start gap-3">
-                <span className="text-amber-400 text-lg flex-shrink-0 mt-0.5">⚠️</span>
+                <span className="text-amber-400 text-lg shrink-0 mt-0.5">⚠️</span>
                 <div>
                   <p className="text-[12px] font-bold text-amber-400">Profile Incomplete</p>
                   <p className="text-[11px] text-amber-400/70 mt-0.5">
-                    Set your <strong>Semester</strong> and <strong>Session</strong> to see available tests.
+                    Set your <strong>Semester</strong> and <strong>Session</strong> to
+                    see available tests.
                   </p>
                   <button onClick={() => navigate('/student/profile/edit')}
                     className="mt-1.5 text-[11px] font-bold text-amber-400
@@ -440,7 +456,7 @@ export default function StudentDashboard() {
               </div>
             )}
 
-            {/* Stats */}
+            {/* Stats cards */}
             <div className="fade-up grid grid-cols-4 gap-3 mb-5">
               {[
                 { id:'live',      label:'Live',      value: testData.live.length,      color:'text-red-400',     icon:'🔴', bg:'bg-red-500/10'     },
@@ -562,10 +578,10 @@ export default function StudentDashboard() {
                 {historySummary && (
                   <div className="grid grid-cols-4 gap-3 mb-6">
                     {[
-                      { label:'Tests Attempted', value: historySummary.total_attempted, color:'text-violet-400' },
-                      { label:'Average Score',   value: `${historySummary.avg_percentage}%`, color:'text-amber-400' },
-                      { label:'Best Score',      value: `${historySummary.best_score}%`, color:'text-emerald-400' },
-                      { label:'Lowest Score',    value: `${historySummary.worst_score}%`, color:'text-red-400' },
+                      { label:'Tests Attempted', value: historySummary.total_attempted,      color:'text-violet-400'  },
+                      { label:'Average Score',   value: `${historySummary.avg_percentage}%`, color:'text-amber-400'   },
+                      { label:'Best Score',      value: `${historySummary.best_score}%`,     color:'text-emerald-400' },
+                      { label:'Lowest Score',    value: `${historySummary.worst_score}%`,    color:'text-red-400'     },
                     ].map(s => (
                       <div key={s.label}
                         className="bg-[#13151e] border border-white/[0.07] rounded-xl p-4">
@@ -586,8 +602,9 @@ export default function StudentDashboard() {
                         p-4 flex items-center gap-4 hover:border-white/15
                         transition-colors fade-up"
                       style={{ animationDelay:`${idx*0.04}s` }}>
+
                       <div className={`w-12 h-12 rounded-xl flex items-center
-                        justify-center text-lg font-extrabold flex-shrink-0
+                        justify-center text-lg font-extrabold shrink-0
                         ${r.percentage >= 60
                           ? 'bg-emerald-500/20 text-emerald-400'
                           : r.percentage >= 40
@@ -595,6 +612,7 @@ export default function StudentDashboard() {
                             : 'bg-red-500/20 text-red-400'}`}>
                         {r.grade}
                       </div>
+
                       <div className="flex-1 min-w-0">
                         <p className="text-[13px] font-bold text-white truncate">
                           {r.test_title}
@@ -606,7 +624,8 @@ export default function StudentDashboard() {
                             : '—'}
                         </p>
                       </div>
-                      <div className="text-right flex-shrink-0">
+
+                      <div className="text-right shrink-0">
                         <p className={`text-[18px] font-extrabold ${gradeColor(r.percentage)}`}>
                           {r.percentage}%
                         </p>
@@ -614,12 +633,13 @@ export default function StudentDashboard() {
                           {r.score}/{r.total_marks} marks
                         </p>
                       </div>
+
                       <button
                         onClick={() => navigate(`/student/result/${r.attempt_id}`)}
                         className="px-3 py-1.5 bg-violet-500/15 text-violet-400
                           text-[11px] font-bold rounded-lg border border-violet-500/20
                           hover:bg-violet-500/25 transition-colors cursor-pointer
-                          flex-shrink-0">
+                          shrink-0">
                         Review
                       </button>
                     </div>
@@ -655,7 +675,7 @@ export default function StudentDashboard() {
                         ${isNew ? 'border-violet-500/30' : 'border-white/[0.07]'}`}
                       style={{ animationDelay:`${idx*0.04}s` }}>
                       <div className={`w-9 h-9 rounded-lg flex items-center
-                        justify-center text-lg flex-shrink-0
+                        justify-center text-lg shrink-0
                         ${isNew ? 'bg-violet-500/20' : 'bg-white/5'}`}>
                         📢
                       </div>
@@ -710,7 +730,7 @@ export default function StudentDashboard() {
 
       {/* ── BOTTOM NAV ── */}
       <div className="bg-[#13151e] border-t border-white/[0.07] px-5 py-2
-        flex items-center justify-around sticky bottom-0 z-40 flex-shrink-0">
+        flex items-center justify-around sticky bottom-0 z-40 shrink-0">
         {BOTTOM_NAV.map(n => (
           <button key={n.id} onClick={() => setActive(n.id)}
             className={`flex flex-col items-center gap-1 px-6 py-1.5 rounded-xl

@@ -578,6 +578,78 @@ class StudentTestListView(APIView):
 
 
 
+# class StartTestView(APIView):
+#     permission_classes = [IsAuthenticated]
+
+#     def post(self, request, pk):
+#         if not is_student(request.user):
+#             return Response({'error': 'Students only.'}, status=403)
+
+#         sp = getattr(request.user, 'student_profile', None)
+#         if not sp:
+#             return Response({'error': 'Student profile not found.'}, status=400)
+
+#         test = get_object_or_404(Test, id=pk)
+
+#         if test.status != 'published':
+#             return Response({'error': 'This test is not live yet.'}, status=400)
+
+#         if test.is_expired():
+#             return Response({'error': 'This test has already ended.'}, status=400)
+
+#         # Check existing attempt
+#         existing = TestAttempt.objects.filter(
+#             student=request.user,
+#             test=test
+#         ).first()
+
+#         if existing:
+#             if existing.status in ['submitted', 'auto_submitted']:
+#                 return Response(
+#                     {'error': 'You have already completed this test. No second attempts allowed.'},
+#                     status=400
+#                 )
+#             # If started — this is the StrictMode double-call case
+#             # Return the existing attempt instead of error
+#             if existing.status == 'started':
+#                 return Response({
+#                     'message':    'Test started.',
+#                     'attempt_id': existing.id,
+#                     'test':       StudentTestSerializer(test).data,
+#                 })
+
+#         # Create fresh attempt
+#         try:
+#             attempt = TestAttempt.objects.create(
+#                 student     = request.user,
+#                 test        = test,
+#                 total_marks = test.total_marks,
+#             )
+#             for question in test.questions.all():
+#                 QuestionResponse.objects.create(
+#                     attempt  = attempt,
+#                     question = question,
+#                     status   = 'not_visited',
+#                 )
+#             return Response({
+#                 'message':    'Test started.',
+#                 'attempt_id': attempt.id,
+#                 'test':       StudentTestSerializer(test).data,
+#             })
+#         except Exception as e:
+#             # Handle race condition — attempt was just created by parallel request
+#             existing = TestAttempt.objects.filter(
+#                 student=request.user, test=test
+#             ).first()
+#             if existing:
+#                 return Response({
+#                     'message':    'Test started.',
+#                     'attempt_id': existing.id,
+#                     'test':       StudentTestSerializer(test).data,
+#                 })
+#             return Response({'error': str(e)}, status=500)
+
+
 class StartTestView(APIView):
     permission_classes = [IsAuthenticated]
 
@@ -591,63 +663,80 @@ class StartTestView(APIView):
 
         test = get_object_or_404(Test, id=pk)
 
+        # Only allow live published tests
         if test.status != 'published':
             return Response({'error': 'This test is not live yet.'}, status=400)
 
+        # Check if expired
         if test.is_expired():
             return Response({'error': 'This test has already ended.'}, status=400)
 
-        # Check existing attempt
+        # ── STRICT ONE ATTEMPT CHECK ──
         existing = TestAttempt.objects.filter(
-            student=request.user,
-            test=test
+            student = request.user,
+            test    = test
         ).first()
 
         if existing:
+            # Already submitted — block completely
             if existing.status in ['submitted', 'auto_submitted']:
-                return Response(
-                    {'error': 'You have already completed this test. No second attempts allowed.'},
-                    status=400
-                )
-            # If started — this is the StrictMode double-call case
-            # Return the existing attempt instead of error
+                return Response({
+                    'error': 'You have already completed this test. Each test can only be attempted once.'
+                }, status=400)
+
+            # Started but not submitted — also block (no resume)
             if existing.status == 'started':
                 return Response({
-                    'message':    'Test started.',
-                    'attempt_id': existing.id,
-                    'test':       StudentTestSerializer(test).data,
-                })
+                    'error': 'You have already started this test. Each test can only be attempted once.'
+                }, status=400)
 
-        # Create fresh attempt
+        # Create fresh attempt using get_or_create to handle race conditions
         try:
-            attempt = TestAttempt.objects.create(
-                student     = request.user,
-                test        = test,
-                total_marks = test.total_marks,
+            attempt, created = TestAttempt.objects.get_or_create(
+                student = request.user,
+                test    = test,
+                defaults = {
+                    'total_marks': test.total_marks,
+                    'status':      'started',
+                }
             )
+
+            # If not created — means attempt already exists (race condition)
+            if not created:
+                return Response({
+                    'error': 'You have already attempted this test.'
+                }, status=400)
+
+            # Create response slots for every question
             for question in test.questions.all():
-                QuestionResponse.objects.create(
+                QuestionResponse.objects.get_or_create(
                     attempt  = attempt,
                     question = question,
-                    status   = 'not_visited',
+                    defaults = {'status': 'not_visited'}
                 )
+
             return Response({
                 'message':    'Test started.',
                 'attempt_id': attempt.id,
                 'test':       StudentTestSerializer(test).data,
             })
+
         except Exception as e:
-            # Handle race condition — attempt was just created by parallel request
+            # Handle duplicate key error gracefully
             existing = TestAttempt.objects.filter(
-                student=request.user, test=test
+                student = request.user,
+                test    = test
             ).first()
             if existing:
                 return Response({
-                    'message':    'Test started.',
-                    'attempt_id': existing.id,
-                    'test':       StudentTestSerializer(test).data,
-                })
+                    'error': 'You have already attempted this test.'
+                }, status=400)
             return Response({'error': str(e)}, status=500)
+
+
+
+
+
 
 # ── Student: Save answer ──────────────────────────────────────────────────────
 # class SaveAnswerView(APIView):

@@ -5,14 +5,20 @@ export default function Navbar({ title }) {
   const { user } = useAuth()
 
   return (
-    <nav className="bg-white border-b border-gray-200 px-6 py-3 flex justify-between items-center sticky top-0 z-40">
+    <nav className="bg-[#13151e] border-b border-white/[0.07] px-5 py-3
+        flex items-center justify-between sticky top-0 z-40 shrink-0">
       <div className="flex items-center gap-3">
-        <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center">
-          <span className="text-white font-bold text-sm">CBT</span>
-        </div>
+        <div className="w-8 h-8 bg-violet-600 rounded-lg flex items-center
+            justify-center shrink-0">
+            <svg width="14" height="14" fill="none" viewBox="0 0 24 24"
+              stroke="white" strokeWidth="2.2">
+              <path strokeLinecap="round" strokeLinejoin="round"
+                d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
+            </svg>
+          </div>
         <div>
-          <h1 className="font-bold text-gray-800 text-sm leading-none">AI-CBT Platform</h1>
-          {title && <p className="text-xs text-gray-400 mt-0.5">{title}</p>}
+          <h1 className="font-bold text-white-800 text-sm leading-none">ACADEMIA</h1>
+          {title && <p className="text-xs text-white-400 mt-0.5">{title}</p>}
         </div>
       </div>
 
