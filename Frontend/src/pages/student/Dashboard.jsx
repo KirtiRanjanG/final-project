@@ -48,11 +48,11 @@ function StudentTestCard({ test, tab, idx, navigate }) {
             group-hover:text-violet-300 transition-colors line-clamp-2">
             {test.title}
           </h3>
-          <span className={`text-[9px] font-bold px-2 py-1 rounded-full
+          {/* <span className={`text-[9px] font-bold px-2 py-1 rounded-full
             uppercase tracking-wide shrink-0 border
             ${diff.bg} ${diff.text} ${diff.border}`}>
             {test.difficulty}
-          </span>
+          </span> */}
         </div>
 
         {test.description && (
